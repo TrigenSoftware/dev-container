@@ -9,4 +9,8 @@ set -e
 mkdir -p "$HOME"
 cp -an /opt/home-snapshot/. "$HOME/" 2>/dev/null || true
 
+# Start a Docker daemon inside the container when it is privileged. In every other container this
+# does nothing; it stops the start only when DOCKER_DAEMON=on was asked for and cannot be done.
+sh /scripts/docker-daemon.sh
+
 exec "$@"

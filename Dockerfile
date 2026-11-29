@@ -68,6 +68,25 @@ RUN mkdir -p -m 755 /etc/apt/keyrings \
     && apt-get install -y gh \
     && rm -rf /var/lib/apt/lists/*
 
+# Install Docker: the engine for a daemon inside a privileged container, the CLI with the Compose and
+# Buildx plugins, and what scripts/docker-daemon.sh needs to give that daemon a network of its own
+RUN wget -nv -O /etc/apt/keyrings/docker.asc https://download.docker.com/linux/ubuntu/gpg \
+    && chmod go+r /etc/apt/keyrings/docker.asc \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        docker-ce \
+        docker-ce-cli \
+        containerd.io \
+        docker-buildx-plugin \
+        docker-compose-plugin \
+        iptables \
+        iproute2 \
+        passt \
+        pigz \
+        procps \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install Chrome via Playwright (its Chromium builds ship for both amd64 and arm64; node is only needed at build time)
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr/local/share/ms-playwright
 RUN apt-get update \
