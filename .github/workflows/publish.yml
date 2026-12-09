@@ -3,9 +3,22 @@ name: Build and Publish
 on:
   workflow_dispatch:
 
+env:
+  IMAGE: trigen/dev-container
+
 jobs:
+  # Each platform is built on a runner of its own architecture, without emulation, and pushed by
+  # digest with no tag: the publish job tags both platforms at once
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout
@@ -21,21 +34,69 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push latest
+        id: latest
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
-          platforms: linux/amd64
-          push: true
-          tags: trigen/dev-container:latest
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           no-cache: true
 
       - name: Build and push tunnel
+        id: tunnel
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile.tunnel
-          platforms: linux/amd64
-          push: true
-          tags: trigen/dev-container:tunnel
+          platforms: ${{ matrix.platform }}
+          # FROM trigen/dev-container:latest is the image of the step above, not the published one
+          build-contexts: trigen/dev-container:latest=docker-image://${{ env.IMAGE }}@${{ steps.latest.outputs.digest }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           no-cache: true
+
+      - name: Export digests
+        env:
+          LATEST_DIGEST: ${{ steps.latest.outputs.digest }}
+          TUNNEL_DIGEST: ${{ steps.tunnel.outputs.digest }}
+        run: |
+          mkdir -p digests/latest digests/tunnel
+          touch "digests/latest/${LATEST_DIGEST#sha256:}" "digests/tunnel/${TUNNEL_DIGEST#sha256:}"
+
+      - name: Upload digests
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ matrix.runner }}
+          path: digests
+          if-no-files-found: error
+          retention-days: 1
+
+  # Runs only when both platforms are built, so a tag never points at one of them alone
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: digests-*
+          path: digests
+          merge-multiple: true
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Tag latest and tunnel
+        run: |
+          for tag in latest tunnel; do
+            docker buildx imagetools create --tag "$IMAGE:$tag" \
+              $(printf "$IMAGE@sha256:%s " $(ls "digests/$tag"))
+            docker buildx imagetools inspect "$IMAGE:$tag"
+          done

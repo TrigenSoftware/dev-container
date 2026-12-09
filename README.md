@@ -2,7 +2,7 @@
 
 ## trigen/dev-container:latest
 
-Main image for development based on Ubuntu 25.04 with preinstalled Oh my Zsh and Asdf, and configured PNPM cache.
+Main image for development based on Ubuntu 25.04 with preinstalled Oh my Zsh and Asdf, and configured PNPM cache. Published for `linux/amd64` and `linux/arm64`, as is the tunnel image.
 
 ```bash
 docker run -it \

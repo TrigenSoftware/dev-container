@@ -5,7 +5,8 @@ set -e
 
 # Configuration
 IMAGE_NAME="trigen/dev-container"
-PLATFORM="linux/amd64"
+# Needs a builder for both: `docker buildx ls` lists the platforms of each, a foreign one runs under emulation
+PLATFORM="linux/amd64,linux/arm64"
 
 echo "🚀 Starting build process for platform: $PLATFORM..."
 
