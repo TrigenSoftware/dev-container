@@ -19,7 +19,7 @@ RUN ARCH=$(uname -m) && \
     fi && \
     chmod +x /usr/local/bin/devtunnel && \
     apt-get update && \
-    apt-get install -y libsecret-1-0 libicu76 && \
+    apt-get install -y libsecret-1-0 libicu78 && \
     rm -rf /var/lib/apt/lists/*
 
 ENV TUNNEL_NAME="dev-container"
