@@ -26,6 +26,19 @@ Mount points:
 > [!NOTE]
 > pnpm keeps its store in `/cache/pnpm/store`. `.zshrc` writes it into `~/.config/pnpm/rc`, which pnpm 10 and older read, and into `~/.config/pnpm/config.yaml`, which pnpm 11 and newer read, unless the file is there already. Without it pnpm would keep its store in the root of `/workspace`, on the disk of the projects it installs.
 
+### Command line tools
+
+Beside the basics, the image has tools that people and coding agents search and inspect files with:
+
+| Command | Use |
+|---------|-----|
+| `rg` | Search text, with `.gitignore` respected |
+| `ast-grep` | Search and rewrite code by its syntax tree. The short name `sg` is left to the system command of that name |
+| `jq` | Query and transform JSON |
+| `file`, `xxd` | Tell a file's type, look at its bytes |
+| `column` | Align output into a table |
+| `rsync` | Copy directories with excludes |
+
 ### Docker inside the container
 
 The image has Docker Engine and the `docker` CLI with the Compose and Buildx plugins. A privileged container starts its own Docker daemon, so `docker` and `docker compose` work inside it and stay apart from the host's Docker:

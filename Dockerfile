@@ -19,6 +19,12 @@ RUN apt-get update && apt-get install -y \
     htop \
     psmisc \
     tini \
+    ripgrep \
+    jq \
+    file \
+    bsdextrautils \
+    xxd \
+    rsync \
     libglib2.0-0t64 \
     libnss3 \
     libnspr4 \
@@ -117,6 +123,9 @@ RUN echo 'source /scripts/vars.sh' >> ~/.zshrc
 
 # Install asdf
 RUN sh /scripts/asdf-install.sh
+
+# Install ast-grep
+RUN sh /scripts/ast-grep-install.sh
 
 # Snapshot the baked home so the entrypoint can re-seed it into a mounted volume
 RUN cp -a /root /opt/home-snapshot
